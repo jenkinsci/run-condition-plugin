@@ -42,6 +42,7 @@ import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.MockBuilder;
 
+import hudson.triggers.SCMTrigger.SCMTriggerCause;
 import hudson.triggers.TimerTrigger.TimerTriggerCause;
 
 import java.nio.charset.Charset;
@@ -175,6 +176,29 @@ class CauseConditionTest {
         RunCondition condition = new CauseCondition("USER_CAUSE", false);
         runMatrixTest(upstreamCause, condition, false);
         runMatrixTest(userCause, condition, true);
+    }
+
+    @Issue("JENKINS-73016")
+    @Test
+    void testCauseSubclassMatchesParentCause() throws Exception {
+        // e.g. the Gerrit Trigger plugin has a cause extending SCMTriggerCause
+        List<Cause> buildCauses = new ArrayList<>();
+        buildCauses.add(new CustomScmCause());
+        runTest(buildCauses, new CauseCondition("SCM_CAUSE", false), true);
+
+        buildCauses.clear();
+        buildCauses.add(new CustomScmCause());
+        runTest(buildCauses, new CauseCondition("SCM_CAUSE", true), true);
+
+        buildCauses.clear();
+        buildCauses.add(new CustomScmCause());
+        runTest(buildCauses, new CauseCondition("TIMER_CAUSE", false), false);
+    }
+
+    private static final class CustomScmCause extends SCMTriggerCause {
+        CustomScmCause() {
+            super("custom polling log");
+        }
     }
 
     private void runMatrixTest(Cause buildTrigger, RunCondition condition, Boolean builderRuns) throws Exception {
