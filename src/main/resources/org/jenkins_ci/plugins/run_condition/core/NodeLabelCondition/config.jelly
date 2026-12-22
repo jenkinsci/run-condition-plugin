@@ -25,6 +25,6 @@
 
 <j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
     <f:entry title="${%labelExpression}" field="labelExpression">
-        <f:textbox/>
+        <f:textbox checkMethod="post"/>
     </f:entry>
 </j:jelly>

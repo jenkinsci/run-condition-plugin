@@ -51,7 +51,8 @@ class NodeLabelConditionTest {
     @Issue("JENKINS-24108")
     @Test
     void matchesLabelsOfTheBuildNode() throws Exception {
-        DumbSlave agent = jenkinsRule.createOnlineSlave(hudson.model.Label.get("linux fast"));
+        DumbSlave agent = jenkinsRule.createOnlineSlave();
+        agent.setLabelString("linux fast");
         FreeStyleProject project = jenkinsRule.createFreeStyleProject();
         project.setAssignedNode(agent);
         FreeStyleBuild build = jenkinsRule.buildAndAssertSuccess(project);

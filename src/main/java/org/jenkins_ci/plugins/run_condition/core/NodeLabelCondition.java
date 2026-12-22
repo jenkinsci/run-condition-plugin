@@ -27,14 +27,18 @@ package org.jenkins_ci.plugins.run_condition.core;
 import hudson.Extension;
 import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
+import hudson.model.Item;
 import hudson.model.Label;
 import hudson.model.Node;
 import hudson.util.FormValidation;
+import jenkins.model.Jenkins;
 import org.jenkins_ci.plugins.run_condition.Messages;
 import org.jenkins_ci.plugins.run_condition.common.AlwaysPrebuildRunCondition;
 import org.jenkinsci.plugins.tokenmacro.TokenMacro;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.verb.POST;
 
 /**
  * Runs if the node the build is executing on matches a label expression.
@@ -79,7 +83,13 @@ public final class NodeLabelCondition extends AlwaysPrebuildRunCondition {
             return Messages.nodeLabelCondition_displayName();
         }
 
-        public FormValidation doCheckLabelExpression(@QueryParameter String value) {
+        @POST
+        public FormValidation doCheckLabelExpression(@AncestorInPath Item item, @QueryParameter String value) {
+            if (item == null) {
+                Jenkins.get().checkPermission(Jenkins.ADMINISTER);
+            } else {
+                item.checkPermission(Item.CONFIGURE);
+            }
             if (value == null || value.isBlank() || value.contains("$")) {
                 // empty, or contains variables that are only known at build time
                 return FormValidation.ok();
