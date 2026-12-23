@@ -41,7 +41,7 @@ public final class StatusCondition extends AlwaysPrebuildRunCondition {
     private static final Result[] ALL_RESULTS = new Result[] {Result.SUCCESS, Result.UNSTABLE, Result.FAILURE, Result.NOT_BUILT,
                                                                                                                             Result.ABORTED};
 
-    private static Result resultFormString(final String name) {
+    static Result resultFormString(final String name) {
         for (Result result : ALL_RESULTS)
             if (result.toString().equals(name))
                 return result;
@@ -107,7 +107,7 @@ public final class StatusCondition extends AlwaysPrebuildRunCondition {
             return getResultsModel();
         }
 
-        private ListBoxModel getResultsModel() {
+        static ListBoxModel getResultsModel() {
             ListBoxModel items = new ListBoxModel();
             for (Result result : ALL_RESULTS) {
                 items.add(new ListBoxModel.Option(result.color.getDescription(), result.toString()));

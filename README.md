@@ -18,6 +18,13 @@ This plugin defines a few core Run Conditions:
 -   **Current status**  
     Run the build step if the current build status is within the
     configured range
+-   **Previous completed build status**\
+    Run a step if the previous completed build of this job had the selected
+    result. Builds still running are skipped. With no completed build, the
+    condition is false.
+    To detect a change from success to failure, combine this condition set
+    to success with **Current build status** set to failure for both limits
+    using **And**.
 -   **File exists / Files match**  
     Run the step if a file exists, or at least one file matches a
     pattern.
