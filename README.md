@@ -21,6 +21,10 @@ This plugin defines a few core Run Conditions:
 -   **File exists / Files match**  
     Run the step if a file exists, or at least one file matches a
     pattern.
+-   **Environment variable exists**\
+    Run the step only when the build environment contains the named variable.
+    In **Variable Name**, enter the name alone, such as `BUILD_NUMBER`.
+    Jenkins expands `${BUILD_NUMBER}` to a number before checking for the variable.
 -   **Strings match**  
     Run if the two strings are the same
 -   **Numerical comparison**  
@@ -88,6 +92,19 @@ matches the string 'MyEnvValue'. As any build parameter gets exposed as
 an environment variable, the value can be controlled by a parameter.
 
 ![Control execution by a string parameter](docs/images/screen-capture-3.jpg)
+
+#### Run a step every fourth build starting with build 1
+
+Choose **Regular expression match**. Set **Label** to `${BUILD_NUMBER}`
+and **Expression** to the following pattern.
+
+```text
+[159]|[0-9]*(?:[02468][159]|[13579][37])
+```
+
+This matches builds 1, 5, 9, 13, 17 and so on. The pattern checks the last
+one or two digits for a remainder of 1 when divided by 4. It uses the job's
+build number, so failed builds count too.
 
 #### Example: Run a build step if a file **does not** exist
 
