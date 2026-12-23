@@ -24,10 +24,21 @@
 
 package org.jenkins_ci.plugins.run_condition.core;
 
+import hudson.model.Cause;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.model.ParametersAction;
+import hudson.model.ParametersDefinitionProperty;
+import hudson.model.Result;
+import hudson.model.StringParameterDefinition;
+import hudson.model.StringParameterValue;
+import java.util.Collections;
+import org.jenkins_ci.plugins.run_condition.BuildStepRunner;
+import org.jenkinsci.plugins.conditionalbuildstep.ConditionalBuilder;
+import org.jvnet.hudson.test.MockBuilder;
 import hudson.model.StreamBuildListener;
 import hudson.slaves.DumbSlave;
+import hudson.util.FormValidation;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +46,7 @@ import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +94,37 @@ class NodeLabelConditionTest {
 
         // the built-in node always carries its own name as a label
         assertTrue(runs(build, build.getBuiltOn().getSelfLabel().getName()));
+    }
+
+    @Test
+    void blankExpressionIsAValidationError() throws Exception {
+        NodeLabelCondition.NodeLabelConditionDescriptor descriptor = jenkinsRule.jenkins
+                .getDescriptorByType(NodeLabelCondition.NodeLabelConditionDescriptor.class);
+        assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckLabelExpression(null, "").kind);
+        assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckLabelExpression(null, "  ").kind);
+        assertEquals(FormValidation.Kind.OK, descriptor.doCheckLabelExpression(null, "linux && fast").kind);
+        assertEquals(FormValidation.Kind.OK, descriptor.doCheckLabelExpression(null, "${NODE_LABEL}").kind);
+        assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckLabelExpression(null, "linux &&").kind);
+    }
+
+    @Test
+    void buildParameterInLabelExpressionControlsTheStep() throws Exception {
+        DumbSlave agent = jenkinsRule.createOnlineSlave(hudson.model.Label.get("linux"));
+        FreeStyleProject project = jenkinsRule.createFreeStyleProject();
+        project.setAssignedNode(agent);
+        project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("NODE_LABEL", "")));
+        project.getBuildersList().add(new ConditionalBuilder(new NodeLabelCondition("${NODE_LABEL}"),
+                new BuildStepRunner.Run(), Collections.singletonList(new MockBuilder(Result.UNSTABLE))));
+
+        // the step runs when the parameter matches the node, so the mock builder marks the build unstable
+        FreeStyleBuild matching = project.scheduleBuild2(0, new Cause.UserIdCause(),
+                new ParametersAction(new StringParameterValue("NODE_LABEL", "linux"))).get();
+        jenkinsRule.assertBuildStatus(Result.UNSTABLE, matching);
+
+        // and it is skipped when it does not match
+        FreeStyleBuild other = project.scheduleBuild2(0, new Cause.UserIdCause(),
+                new ParametersAction(new StringParameterValue("NODE_LABEL", "windows"))).get();
+        jenkinsRule.assertBuildStatus(Result.SUCCESS, other);
     }
 
     private boolean runs(FreeStyleBuild build, String expression) throws Exception {
