@@ -58,6 +58,7 @@ public final class CauseCondition extends AlwaysPrebuildRunCondition {
         },
         // triggered by the m2release-plugin
         M2_RELEASE_CAUSE("org.jvnet.hudson.plugins.m2release.ReleaseCause", "M2ReleaseCause"),
+        GHPRB_CAUSE("org.jenkinsci.plugins.ghprb.GhprbCause", "GitHub Pull Request Builder"),
         // triggered by command line
         CLI_CAUSE(CLICause.class, "CLICause"),
         // remote call
@@ -145,7 +146,7 @@ public final class CauseCondition extends AlwaysPrebuildRunCondition {
 
         private static boolean isCauseByForXTrigger(BuildCause buildCause, Cause cause) {
             try {
-                Method method = cause.getClass().getDeclaredMethod("getTriggerName");
+                Method method = cause.getClass().getMethod("getTriggerName");
                 String triggerName = (String) method.invoke(cause);
                 return buildCause.displayName.equals(triggerName);
             } catch(ReflectiveOperationException e) {

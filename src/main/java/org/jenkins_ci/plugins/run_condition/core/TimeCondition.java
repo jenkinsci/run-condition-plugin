@@ -108,27 +108,16 @@ public class TimeCondition extends RunCondition {
     }
 
     private final boolean isInHours(final Calendar testTime, final BuildListener listener) {
-        final Calendar lower = (Calendar) testTime.clone();
-        final Calendar upper = (Calendar) lower.clone();
-        setTime(lower, earliestHours, earliestMinutes);
-        setTime(upper, latestHours, latestMinutes);
-        floor(lower);
-        floor(upper);
-        lower.add(Calendar.SECOND, -1);
-        upper.add(Calendar.MINUTE, 1);
+        final int start = earliestHours * 60 + earliestMinutes;
+        final int end = latestHours * 60 + latestMinutes;
+        final int now = testTime.get(Calendar.HOUR_OF_DAY) * 60 + testTime.get(Calendar.MINUTE);
         final String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(testTime.getTime());
+        if (start > end) {
+            listener.getLogger().println(Messages.timeCondition_console_overnight(getEarliest(), time, getLatest()));
+            return now >= start || now <= end;
+        }
         listener.getLogger().println(Messages.timeCondition_console_testing(getEarliest(), time, getLatest()));
-        return lower.before(testTime) && upper.after(testTime);
-    }
-
-    private static void floor(final Calendar calendar) {
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-    }
-
-    private static void setTime(final Calendar calendar, final int hours, final int minutes) {
-        calendar.set(Calendar.HOUR_OF_DAY, hours);
-        calendar.set(Calendar.MINUTE, minutes);
+        return now >= start && now <= end;
     }
 
     public static boolean isTimeValid(final String time) {
