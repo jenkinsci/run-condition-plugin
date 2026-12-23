@@ -42,6 +42,7 @@ import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.MockBuilder;
 
+import hudson.triggers.SCMTrigger.SCMTriggerCause;
 import hudson.triggers.TimerTrigger.TimerTriggerCause;
 
 import java.nio.charset.Charset;
@@ -175,6 +176,58 @@ class CauseConditionTest {
         RunCondition condition = new CauseCondition("USER_CAUSE", false);
         runMatrixTest(upstreamCause, condition, false);
         runMatrixTest(userCause, condition, true);
+    }
+
+    @Issue("JENKINS-73016")
+    @Test
+    void testCauseSubclassMatchesParentCause() throws Exception {
+        // e.g. the Gerrit Trigger plugin has a cause extending SCMTriggerCause
+        List<Cause> buildCauses = new ArrayList<>();
+        buildCauses.add(new CustomScmCause());
+        runTest(buildCauses, new CauseCondition("SCM_CAUSE", false), true);
+
+        buildCauses.clear();
+        buildCauses.add(new CustomScmCause());
+        runTest(buildCauses, new CauseCondition("SCM_CAUSE", true), true);
+
+        buildCauses.clear();
+        buildCauses.add(new CustomScmCause());
+        runTest(buildCauses, new CauseCondition("TIMER_CAUSE", false), false);
+    }
+
+    @Issue("JENKINS-73016")
+    @Test
+    void testCauseSubclassWithOtherCauseOnSameBuild() throws Exception {
+        List<Cause> buildCauses = new ArrayList<>();
+        buildCauses.add(new CustomScmCause());
+        buildCauses.add(new TimerTriggerCause());
+        runTest(buildCauses, new CauseCondition("SCM_CAUSE", false), true);
+
+        // exclusive matching must not match when there is a second cause
+        buildCauses.clear();
+        buildCauses.add(new CustomScmCause());
+        buildCauses.add(new TimerTriggerCause());
+        runTest(buildCauses, new CauseCondition("SCM_CAUSE", true), false);
+    }
+
+    @Issue("JENKINS-18134")
+    @Test
+    void testUpstreamScmBuildDoesNotMatchScmInDownstreamJob() throws Exception {
+        // job A is started by an SCM change and triggers job B
+        FreeStyleProject upProject = jenkinsRule.createFreeStyleProject("scmUpstream");
+        FreeStyleBuild upBuild = upProject.scheduleBuild2(0, new CustomScmCause()).get();
+        FreeStyleProject downProject = jenkinsRule.createFreeStyleProject("scmDownstream");
+        FreeStyleBuild downBuild = downProject.scheduleBuild2(0, new UpstreamCause(upBuild)).get();
+
+        StreamBuildListener listener = new StreamBuildListener(System.out, Charset.defaultCharset());
+        assertEquals(true, new CauseCondition("UPSTREAM_CAUSE", false).runPerform(downBuild, listener));
+        assertEquals(false, new CauseCondition("SCM_CAUSE", false).runPerform(downBuild, listener));
+    }
+
+    private static final class CustomScmCause extends SCMTriggerCause {
+        CustomScmCause() {
+            super("custom polling log");
+        }
     }
 
     private void runMatrixTest(Cause buildTrigger, RunCondition condition, Boolean builderRuns) throws Exception {
