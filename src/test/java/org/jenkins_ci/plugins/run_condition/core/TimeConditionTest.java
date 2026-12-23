@@ -172,6 +172,43 @@ class TimeConditionTest {
     }
 
     @Test
+    void testOvernightCurrentTime() throws Exception {
+        final TimeCondition condition = new TimeConditionForTest(23, 0, 6, 0, false);
+        setTime(buildTime, 12, 0);
+        setTime(currentTime, 0, 15);
+        assertCurrent(condition, true);
+        setTime(currentTime, 12, 0);
+        assertCurrent(condition, false);
+    }
+
+    @Test
+    void testOvernightBuildTimeBoundaries() throws Exception {
+        final TimeCondition condition = new TimeConditionForTest(23, 0, 6, 0, true);
+        setTime(currentTime, 12, 0);
+        setTime(buildTime, 22, 59);
+        ceiling(buildTime);
+        assertBuild(condition, false);
+        buildTime.add(Calendar.MILLISECOND, 1);
+        assertBuild(condition, true);
+        setTime(buildTime, 6, 0);
+        ceiling(buildTime);
+        assertBuild(condition, true);
+        buildTime.add(Calendar.MILLISECOND, 1);
+        assertBuild(condition, false);
+    }
+
+    @Test
+    void testEqualTimesMatchOnlyThatMinute() throws Exception {
+        final TimeCondition condition = new TimeConditionForTest(9, 0, 9, 0, false);
+        setTime(currentTime, 8, 59);
+        assertCurrent(condition, false);
+        setTime(currentTime, 9, 0);
+        assertCurrent(condition, true);
+        setTime(currentTime, 9, 1);
+        assertCurrent(condition, false);
+    }
+
+    @Test
     void testTimeStringTest() {
         for (int hours = 0; hours < 24; hours++) {
             for (int seconds = 0; seconds < 60; seconds++) {
@@ -239,7 +276,7 @@ class TimeConditionTest {
 
         public TimeConditionForTest(final int earliestHours, final int earliestMinutes, final int latestHours, final int latestMinutes,
                                     final boolean useBuildTime) {
-            super(String.format("%d:%02d", earliestHours, earliestMinutes), String.format("%d:%2d", latestHours, latestMinutes),
+            super(String.format("%d:%02d", earliestHours, earliestMinutes), String.format("%d:%02d", latestHours, latestMinutes),
                     useBuildTime);
         }
 
