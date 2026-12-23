@@ -25,6 +25,12 @@ This plugin defines a few core Run Conditions:
     To detect a change from success to failure, combine this condition set
     to success with **Current build status** set to failure for both limits
     using **And**.
+-   **Other job status**\
+    Run a step only if another job's latest build has finished with the
+    selected result. Enter the full job name, for example `team/develop`.
+    A missing job, an unreadable job, a job with no builds or a build still
+    running will skip the step. The build needs read access to the job.
+    Builds running as SYSTEM can only check publicly readable jobs.
 -   **File exists / Files match**  
     Run the step if a file exists, or at least one file matches a
     pattern.
