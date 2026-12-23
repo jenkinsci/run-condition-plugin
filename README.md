@@ -41,6 +41,7 @@ provides additional conditions.
 | And / Or / Not | Combine conditions with **And** or **Or**. Use **Not** to reverse a condition. |
 | Build Cause | A selected cause triggered the build. Examples include a timer, an SCM change, URLTrigger and GitHub Pull Request Builder. |
 | Execution node | The build runs on one of the selected nodes. |
+| Node label | The node running the build matches a Jenkins label expression. |
 | Execute Shell / Execute Windows Batch commands | The command exits with status zero. |
 
 ## Examples
@@ -55,6 +56,16 @@ set **Expression** to `^MyEnvValue$` and set **Label** to
 `${ENV,var="SOME_ENV"}`. The step runs when the parameter is `MyEnvValue`.
 
 ![Regular expression matching the value of SOME_ENV](docs/images/string-parameter.png)
+
+### Run a step only on nodes with matching labels
+
+Add a string parameter named `TARGET`. Under **Run?**, choose **Node label**
+and set **Label Expression** to `${TARGET}`.
+
+For example, on a node with the labels `windows` and `fast` but no `gpu` label,
+`windows && fast` runs the step. Set `TARGET` to `windows && gpu` or leave it
+empty to skip the step. The condition checks the node already running the
+build. It does not move the build to another node.
 
 ### Run a step every fourth build starting with build 1
 

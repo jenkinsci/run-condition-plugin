@@ -117,8 +117,8 @@
   </scm>
 
     <issueManagement>
-        <system>Jira</system>
-        <url>https://issues.jenkins.io/</url>
+        <system>GitHub Issues</system>
+        <url>https://github.com/jenkinsci/run-condition-plugin/issues</url>
     </issueManagement>
 
     <distributionManagement>
