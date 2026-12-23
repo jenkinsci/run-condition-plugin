@@ -96,6 +96,26 @@ Macro
 Plugin](https://plugins.jenkins.io/token-macro/)
 from <http://mirrors.jenkins-ci.org/plugins/token-macro/>.
 
+## Using conditions in Freestyle jobs
+
+### Why did Jenkins skip a step set to Always?
+
+**Always** runs a step when Jenkins reaches it. If an earlier build step
+returns false, Jenkins stops running build steps, so it never evaluates
+the next condition. For work that needs to run after a failure, use a
+post-build action that supports that result.
+
+### Why is a step missing from Add step to condition?
+
+The [Conditional BuildStep plugin](https://plugins.jenkins.io/conditional-buildstep/)
+provides this menu. Its default list checks which builders apply to the job.
+Check whether you can add the step directly to the same job. The plugin
+that provides it may also require a permission.
+
+For example, [Scriptler](https://plugins.jenkins.io/scriptler/) checks
+whether you can run scripts before it offers **Scriptler Script**.
+Permission to configure the job alone does not make the step available.
+
 ## Examples
 
 #### Example: Control execution by a string parameter
