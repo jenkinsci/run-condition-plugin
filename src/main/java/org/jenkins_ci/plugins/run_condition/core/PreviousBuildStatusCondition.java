@@ -27,11 +27,15 @@ package org.jenkins_ci.plugins.run_condition.core;
 import hudson.Extension;
 import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
+import hudson.model.Item;
 import hudson.model.Result;
 import hudson.util.ListBoxModel;
+import jenkins.model.Jenkins;
 import org.jenkins_ci.plugins.run_condition.Messages;
 import org.jenkins_ci.plugins.run_condition.common.AlwaysPrebuildRunCondition;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.verb.POST;
 
 public final class PreviousBuildStatusCondition extends AlwaysPrebuildRunCondition {
 
@@ -65,7 +69,13 @@ public final class PreviousBuildStatusCondition extends AlwaysPrebuildRunConditi
             return Messages.previousBuildStatusCondition_displayName();
         }
 
-        public ListBoxModel doFillResultItems() {
+        @POST
+        public ListBoxModel doFillResultItems(@AncestorInPath Item item) {
+            if (item == null) {
+                Jenkins.get().checkPermission(Jenkins.ADMINISTER);
+            } else {
+                item.checkPermission(Item.CONFIGURE);
+            }
             return StatusCondition.StatusConditionDescriptor.getResultsModel();
         }
     }
