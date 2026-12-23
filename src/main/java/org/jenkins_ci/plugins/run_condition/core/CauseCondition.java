@@ -52,13 +52,13 @@ public final class CauseCondition extends AlwaysPrebuildRunCondition {
         USER_CAUSE(UserCause.class, "UserCause") {
             @Override
             public boolean isCausedBy(Cause cause) {
-                String className = cause.getClass().getName();
                 // if jenkins is greater than 1.427 we need UserIdCause
-                return this.causeClassName.equals(className) || "hudson.model.Cause$UserIdCause".equals(className);
+                return super.isCausedBy(cause) || "hudson.model.Cause$UserIdCause".equals(cause.getClass().getName());
             }
         },
         // triggered by the m2release-plugin
         M2_RELEASE_CAUSE("org.jvnet.hudson.plugins.m2release.ReleaseCause", "M2ReleaseCause"),
+        GHPRB_CAUSE("org.jenkinsci.plugins.ghprb.GhprbCause", "GitHub Pull Request Builder"),
         // triggered by command line
         CLI_CAUSE(CLICause.class, "CLICause"),
         // remote call
@@ -132,15 +132,21 @@ public final class CauseCondition extends AlwaysPrebuildRunCondition {
          * allow enum definition to overwrite
          *
          * @param cause
-         * @return true if this cause is meant by the given className
+         * @return true if the cause is of the given class or of a subclass of it
          */
         boolean isCausedBy(Cause cause) {
-            return this.causeClassName.equals(cause.getClass().getName());
+            // compare by name, the cause class may not be available at build time
+            for (Class<?> c = cause.getClass(); c != null; c = c.getSuperclass()) {
+                if (this.causeClassName.equals(c.getName())) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static boolean isCauseByForXTrigger(BuildCause buildCause, Cause cause) {
             try {
-                Method method = cause.getClass().getDeclaredMethod("getTriggerName");
+                Method method = cause.getClass().getMethod("getTriggerName");
                 String triggerName = (String) method.invoke(cause);
                 return buildCause.displayName.equals(triggerName);
             } catch(ReflectiveOperationException e) {

@@ -29,11 +29,13 @@ import hudson.Extension;
 import hudson.Launcher;
 import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
+import hudson.model.BuildStepListener;
 import hudson.model.Describable;
 import hudson.model.Descriptor;
 import hudson.model.Hudson;
 import hudson.model.Result;
 import hudson.tasks.BuildStep;
+import jenkins.util.Listeners;
 import org.kohsuke.stapler.DataBoundConstructor;
 
 import java.io.IOException;
@@ -109,7 +111,16 @@ public abstract class BuildStepRunner implements Describable<BuildStepRunner> {
                 return condition.runPerform(build, listener);
             }
             public boolean run() throws IOException, InterruptedException {
-                return buildStep.perform(build, launcher, listener);
+                Listeners.notify(BuildStepListener.class, false, observer -> observer.started(build, buildStep, listener));
+                boolean canContinue = false;
+                try {
+                    canContinue = buildStep.perform(build, launcher, listener);
+                    return canContinue;
+                } finally {
+                    final boolean result = canContinue;
+                    Listeners.notify(BuildStepListener.class, false,
+                            observer -> observer.finished(build, buildStep, listener, result));
+                }
             }
             public void logRunning(final boolean running) {
                 if (running) {
