@@ -58,9 +58,7 @@ public final class NodeLabelCondition extends AlwaysPrebuildRunCondition {
 
     @Override
     public boolean runPerform(final AbstractBuild<?, ?> build, final BuildListener listener) throws Exception {
-        // build parameters and environment variables first, then token macros
-        final String expression = TokenMacro.expandAll(build, listener,
-                labelExpression == null ? null : build.getEnvironment(listener).expand(labelExpression));
+        final String expression = TokenMacro.expandAll(build, listener, labelExpression);
         final Node node = build.getBuiltOn();
         final String nodeName = node == null ? "N/A" : node.getDisplayName();
         listener.getLogger().println(Messages.nodeLabelCondition_check(nodeName, expression));

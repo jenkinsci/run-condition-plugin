@@ -127,6 +127,21 @@ class NodeLabelConditionTest {
         jenkinsRule.assertBuildStatus(Result.SUCCESS, other);
     }
 
+    @Test
+    void escapedParameterInLabelExpressionIsNotExpanded() throws Exception {
+        DumbSlave agent = jenkinsRule.createOnlineSlave(hudson.model.Label.get("linux"));
+        FreeStyleProject project = jenkinsRule.createFreeStyleProject();
+        project.setAssignedNode(agent);
+        project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("NODE_LABEL", "")));
+        project.getBuildersList().add(new ConditionalBuilder(new NodeLabelCondition("$${NODE_LABEL}"),
+                new BuildStepRunner.Run(), Collections.singletonList(new MockBuilder(Result.UNSTABLE))));
+
+        // $${NODE_LABEL} is the literal ${NODE_LABEL}, not the parameter, so the step is skipped
+        FreeStyleBuild build = project.scheduleBuild2(0, new Cause.UserIdCause(),
+                new ParametersAction(new StringParameterValue("NODE_LABEL", "linux"))).get();
+        jenkinsRule.assertBuildStatus(Result.SUCCESS, build);
+    }
+
     private boolean runs(FreeStyleBuild build, String expression) throws Exception {
         StreamBuildListener listener = new StreamBuildListener(System.out, StandardCharsets.UTF_8);
         return new NodeLabelCondition(expression).runPerform(build, listener);
